@@ -19,7 +19,8 @@ test('R2 three benefit blocks with their own copy', async ({ page }) => {
   await expect(benefits).toHaveCount(3);
   for (const benefit of await benefits.all()) {
     await expect(benefit.locator('h3')).not.toBeEmpty();
-    await expect(benefit.locator('p')).not.toBeEmpty();
+    await expect(benefit.locator('p:not(.kicker)')).not.toBeEmpty();
+    await expect(benefit.locator('.kicker')).not.toBeEmpty();
   }
 });
 
@@ -52,8 +53,14 @@ test('R5 empty name shows an error next to the name field', async ({ page }) => 
   expect(error!.y - (input!.y + input!.height)).toBeLessThan(16);
 });
 
-for (const bad of ['', 'ana', 'ana@', 'ana@store', '@store.com', 'ana @store.com', 'ana@store.c']) {
-  test(`R6 invalid email "${bad}" shows an error next to the email field`, async ({ page }) => {
+const badEmails = [
+  '', 'ana', 'ana@', 'ana@store', '@store.com', 'ana @store.com', 'ana@store.c',
+  'ana@@store.com', 'ana@store..com', 'ana@.store.com', 'ana@store.com.', '.ana@store.com',
+  'ana.@store.com', 'ana..lopez@store.com', 'ana@store,com', 'ana@store.com, bo@store.com',
+  'mailto:ana@store', 'ana@' + 'a'.repeat(250) + '.com',
+];
+for (const bad of badEmails) {
+  test(`R6 invalid email "${bad.slice(0, 40)}" shows an error next to the email field`, async ({ page }) => {
     await page.getByLabel('Name').fill('Ana');
     await page.getByLabel('Email').fill(bad);
     await page.getByRole('button', { name: 'Start free trial' }).click();
@@ -164,4 +171,169 @@ test('the only third party the page may call is Google Analytics', async ({ page
   hosts.delete(new URL(page.url()).hostname);
   const unexpected = [...hosts].filter((h) => !/(^|\.)(googletagmanager\.com|google-analytics\.com)$/.test(h));
   expect(unexpected).toEqual([]);
+});
+
+for (const good of ['a@b.co', 'first.last+tag@sub.example.co.uk', '  ana@store.com  ', 'ANA@STORE.COM', "o'neil_99@my-shop.io"]) {
+  test(`R6 valid email "${good}" is accepted`, async ({ page }) => {
+    await page.getByLabel('Name').fill('Ana');
+    await page.getByLabel('Email').fill(good);
+    await page.getByRole('button', { name: 'Start free trial' }).click();
+    await expect(page.locator('#signup-success')).toBeVisible();
+    expect(await leadEvents(page)).toHaveLength(1);
+  });
+}
+
+test('R8 a duplicate submit counts once', async ({ page }) => {
+  await page.getByLabel('Name').fill('Ana');
+  await page.getByLabel('Email').fill('ana@store.com');
+  // Two submits in the same tick (double click, Enter held down) plus one more after the success state.
+  await page.evaluate(() => {
+    const form = document.getElementById('signup-form') as HTMLFormElement;
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await expect(page.locator('#signup-success')).toBeVisible();
+  await page.evaluate(() => (document.getElementById('signup-form') as HTMLFormElement).requestSubmit());
+  expect(await leadEvents(page)).toEqual([{ event: 'generate_lead', plan: 'starter' }]);
+});
+
+test('R8 a failed attempt followed by a fixed one still counts once', async ({ page }) => {
+  await page.getByRole('button', { name: 'Start free trial' }).click();
+  expect(await leadEvents(page)).toHaveLength(0);
+  await page.getByLabel('Name').fill('Ana');
+  await page.getByLabel('Email').fill('ana@store.com');
+  await page.getByRole('button', { name: 'Start free trial' }).click();
+  expect(await leadEvents(page)).toHaveLength(1);
+});
+
+test('R10 price is next to the primary call to action', async ({ page }) => {
+  const cta = page.locator('.cta-row .btn');
+  await expect(cta).toHaveAttribute('href', '#signup');
+  await expect(page.locator('.cta-row')).toContainText('Starter, $19/month');
+});
+
+test('R11 demo language buttons change the product title, description and button label', async ({ page }) => {
+  const title = page.locator('#demo-product-title');
+  const desc = page.locator('#demo-product-desc');
+  const cta = page.locator('#demo-product-cta');
+  const lang = (name: string) => page.getByRole('button', { name: `Show the demo in ${name}` });
+
+  await expect(page.locator('#demo')).toContainText('Demo');
+  await expect(title).toHaveText('Hand-thrown stoneware mug');
+  await expect(lang('English')).toHaveAttribute('aria-pressed', 'true');
+
+  await lang('Español').click();
+  await expect(title).toHaveText('Taza de gres hecha a mano');
+  await expect(desc).toContainText('lavavajillas');
+  await expect(cta).toHaveText('Añadir al carrito');
+  await expect(page.locator('#demo-text')).toHaveAttribute('lang', 'es');
+  await expect(lang('Español')).toHaveAttribute('aria-pressed', 'true');
+  await expect(lang('English')).toHaveAttribute('aria-pressed', 'false');
+
+  await lang('Français').click();
+  await expect(title).toHaveText('Mug en grès tourné à la main');
+  await expect(desc).toContainText('lave-vaisselle');
+  await expect(cta).toHaveText('Ajouter au panier');
+
+  await lang('English').click();
+  await expect(cta).toHaveText('Add to cart');
+});
+
+test('R12 demo interactions never fire generate_lead or touch dataLayer', async ({ page }) => {
+  for (const name of ['Español', 'Français', 'English', 'Español']) {
+    await page.getByRole('button', { name: `Show the demo in ${name}` }).click();
+  }
+  await page.locator('#demo-product-cta').click();
+  await page.locator('#demo img').click();
+  expect(await leadEvents(page)).toHaveLength(0);
+  expect(await page.evaluate(() => ((window as any).dataLayer ?? []).length)).toBe(0);
+  await expect(page.locator('#signup-success')).toBeHidden();
+  // The demo holds no form controls, so nothing in it can submit.
+  await expect(page.locator('#demo input, #demo form, #demo a')).toHaveCount(0);
+});
+
+test('N3 keyboard only: tab order, language switch and signup', async ({ page, browserName }) => {
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      return el.id || el.getAttribute('aria-label') || el.textContent!.trim();
+    });
+  const order: string[] = [];
+  for (let i = 0; i < 9; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await focused());
+  }
+  expect(order).toEqual([
+    'Skip to signup',
+    'Start free trial',
+    'Start free trial',
+    'Show the demo in English',
+    'Show the demo in Español',
+    'Show the demo in Français',
+    'name',
+    'email',
+    'Start free trial',
+  ]);
+
+  // Language switch with the keyboard.
+  await page.getByRole('button', { name: 'Show the demo in Français' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#demo-product-cta')).toHaveText('Ajouter au panier');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#demo-product-cta')).toHaveText('Añadir al carrito');
+
+  // Focus is visible on a control.
+  const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+  expect(outline).toBe('solid');
+
+  // Signup with the keyboard only; an invalid attempt moves focus to the first bad field.
+  await page.getByLabel('Name').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Name')).toBeFocused();
+  await page.keyboard.type('Ana');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('ana@store.com');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#signup-success')).toBeFocused();
+  expect(await leadEvents(page)).toHaveLength(1);
+});
+
+test('N1 on a phone the heading, price and call to action come before the demo', async ({ page }) => {
+  const top = async (selector: string) => (await page.locator(selector).boundingBox())!.y;
+  const demo = await top('#demo');
+  expect(await top('h1')).toBeLessThan(demo);
+  expect(await top('.price-note')).toBeLessThan(demo);
+  expect(await top('.cta-row .btn')).toBeLessThan(demo);
+});
+
+test('N1 switching the demo language does not move the page or overflow', async ({ page }) => {
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Position in the document, not in the viewport: clicking scrolls the page.
+    const docTop = () => page.evaluate(() => document.getElementById('benefits-title')!.getBoundingClientRect().top + window.scrollY);
+    const before = await docTop();
+    for (const name of ['Español', 'Français']) {
+      await page.getByRole('button', { name: `Show the demo in ${name}` }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await docTop()).toBe(before);
+    }
+    await page.getByRole('button', { name: 'Show the demo in English' }).click();
+  }
+});
+
+test('N6 reduced motion: no smooth scrolling and no transitions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.btn')!).transitionDuration)).toBe('0s');
+});
+
+test('N7 the demo image is a small local file with reserved space', async ({ page, request }) => {
+  const img = page.locator('#demo img');
+  await expect(img).toHaveAttribute('width', '360');
+  await expect(img).toHaveAttribute('height', '270');
+  expect(await img.getAttribute('alt')).toBeTruthy();
+  const response = await request.get('./product.webp');
+  expect(response.status()).toBe(200);
+  expect((await response.body()).length).toBeLessThan(20_000);
 });

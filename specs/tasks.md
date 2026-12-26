@@ -15,6 +15,10 @@ how it is verified.
 | T8 | Playwright suite that maps 1:1 to the spec | all R, N1, N3 | `npm test` |
 | T9 | GitHub Actions tests; `npm run deploy` to the server (nginx + TLS) | N4 | green run on `main`, `npm run test:live` |
 | T11 | GA4 with consent mode, loaded when idle | N5 | browser check of `dataLayer`, PageSpeed still >= 90 |
+| T12 | Redesign: editorial layout, hero with price by the CTA | R10 | tests `R10`, screenshots at 390 px and 1280 px |
+| T13 | Demo storefront with EN / ES / FR switch | R11 R12 N7 | tests `R11`, `R12`, `N7` |
+| T14 | Keyboard flow, reduced motion, duplicate submit, email edge cases | N3 N6 R6 R8 | tests `N3`, `N6`, `R6`, `R8` |
+| T15 | Review build on a separate host, not indexed | N2 | PageSpeed on the review URL |
 | T10 | Lighthouse mobile run locally, then PageSpeed Insights on the live URL | N2 | score >= 90 recorded in README |
 
 ## Manual checks before sending

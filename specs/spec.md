@@ -1,6 +1,6 @@
 # Spec: Versalo landing page
 
-Status: implemented. Source of truth for what the page must do. Every
+Status: implemented (redesign, version 2). Source of truth for what the page must do. Every
 requirement has an ID, and every ID is covered by an automated test in
 `tests/landing.spec.ts` or by a manual check listed in `specs/tasks.md`.
 
@@ -25,18 +25,23 @@ Shopify store owner to leave a name and an email.
 | R5 | Name error | Submitting with an empty or whitespace-only name shows an error next to the name field. No success, no event. |
 | R6 | Email error | Submitting with an invalid email shows an error next to the email field. No success, no event. |
 | R7 | Success | A valid form shows a success message and the page does not reload or navigate. |
-| R8 | Tracking | A successful signup runs exactly `window.dataLayer.push({event: "generate_lead", plan: "starter"})`, once per signup, and never on a failed one. |
+| R8 | Tracking | A successful signup runs exactly `window.dataLayer.push({event: "generate_lead", plan: "starter"})`, once per signup, never on a failed one, and once only if the form is submitted twice. |
 | R9 | Metadata | `<title>`, meta description, `og:title`, `og:description`, `og:image` (absolute URL, 1200x630, resolves with 200) and `<link rel="canonical">` that equals the live URL. |
+| R10 | Price by the CTA | The hero shows `Starter, $19/month` next to the primary call to action, which links to the signup form. |
+| R11 | Language demo | EN / ES / FR controls change the demo product title, description and button label. The block is labelled "Demo". |
+| R12 | Demo is inert | Nothing in the demo pushes to `dataLayer`, fires `generate_lead` or submits anything. It contains no form controls and no links. |
 
 ## Non-functional requirements
 
 | ID | Requirement | Acceptance criterion |
 |----|-------------|----------------------|
-| N1 | Mobile | At a 390 px wide viewport `scrollWidth <= clientWidth` (no sideways scroll) and no element extends past the viewport. |
+| N1 | Mobile | At 390 px and 320 px `scrollWidth <= clientWidth` and no element extends past the viewport. On a phone the heading, price and CTA come before the demo. Switching the demo language does not move the rest of the page. |
 | N2 | Speed | PageSpeed Insights mobile performance score >= 90 on the live URL. |
-| N3 | Accessibility | Errors are tied to their field with `aria-describedby` and `aria-invalid`, the first invalid field gets focus, the success message is announced (`role="status"`), text contrast meets WCAG AA. |
+| N3 | Accessibility | Everything works with the keyboard alone in a logical tab order, focus is visible. Errors are tied to their field with `aria-describedby` and `aria-invalid`, the first invalid field gets focus, the success message is announced (`role="status"`), text contrast meets WCAG AA. |
 | N4 | Delivery | Hosted on our own server at `versalo.useragent057.com` over HTTPS, code in a public repository, tests run in CI and before every deploy. |
 | N5 | Analytics | Optional GA4 (`PUBLIC_GA_ID`). It must not cost N2: loaded after `load`, when idle. Consent mode v2, analytics cookies denied by default in the EEA/UK/CH until allowed. No overlay banner that could cover the form. |
+| N6 | Reduced motion | With `prefers-reduced-motion: reduce` there is no smooth scrolling and no transition. |
+| N7 | Assets | Local files only: one WebP product image under 20 KB with reserved width and height, SVG favicon, no web fonts, no libraries. |
 
 ## Design decisions
 
@@ -62,3 +67,26 @@ Shopify store owner to leave a name and an email.
 - **Email rule:** `something@domain.tld` with no spaces and a TLD of 2+
   characters. Deliberately simple: the real proof of an address is a
   confirmation email, not a regex.
+
+## Redesign (version 2)
+
+Audience sharpened to Shopify merchants weighing international expansion.
+Viewed from four sides:
+
+- **Marketing.** The promise (headline), the proof (a product page changing
+  language) and the cost (`Starter, $19/month`) are all visible before any
+  scrolling on desktop. Three benefits map to translation, discoverability and
+  brand control. No testimonials, numbers or guarantees: the product is
+  fictional and there is nothing true to cite.
+- **UI.** Serif headlines from the system stack (Iowan Old Style, Palatino,
+  Georgia), white canvas, forest-green text `#0f2e22`, emerald action
+  `#047857`, mint surfaces `#eef8f2`. One filled button style on the page.
+- **UX.** One conversion action. The header link and the hero button both lead
+  to the same form. The demo's "Add to cart" is a styled label, not a button,
+  so it cannot be mistaken for the page's action and adds no tab stop.
+- **Engineering.** The demo copy lives in `data-*` attributes rendered by
+  Astro, so the script is 20 lines and needs no JSON. The product text block
+  reserves the height of the longest translation to avoid layout shift.
+
+Not done, on purpose: no web fonts (the serif differs per platform), no real
+photograph (the product image is a drawn SVG exported to WebP, 3.5 KB).

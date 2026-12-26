@@ -1,4 +1,6 @@
 ---
+import { gaScript } from '../analytics';
+
 const title = 'Versalo: translate your Shopify store into 30 languages';
 const description =
   'Versalo translates your whole Shopify store into 30 languages in one click: products, checkout and emails. Starter plan, $19/month.';
@@ -7,71 +9,54 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const canonical = new URL(base, Astro.site).href;
 const ogImage = new URL('og.png', canonical).href;
 
-// GA4 measurement ID (G-XXXXXXX). Empty means the page ships with no analytics at all.
+// GA4 measurement ID (G-XXXXXXX). Empty (the default) means the page ships with no analytics at all.
 const gaId = import.meta.env.PUBLIC_GA_ID || '';
-const gaScript = `
-var GA_ID = ${JSON.stringify(gaId)};
-window.dataLayer = window.dataLayer || [];
-function gtag() { dataLayer.push(arguments); }
-window.gtag = gtag;
-
-// Consent mode v2, advanced: ads storage is always denied. Analytics cookies are denied by
-// default in the EEA, UK and Switzerland (cookieless pings only) until the visitor allows them.
-var saved = null;
-try { saved = localStorage.getItem('analytics_consent'); } catch (e) {}
-gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
-gtag('consent', 'default', {
-  ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
-  region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'],
-});
-if (saved) gtag('consent', 'update', { analytics_storage: saved });
-gtag('js', new Date());
-gtag('config', GA_ID);
-
-var state = document.getElementById('consent-state');
-var toggle = document.getElementById('consent-toggle');
-function render() {
-  if (!state || !toggle) return;
-  state.textContent = saved === 'granted' ? 'Analytics cookies are allowed.' : saved === 'denied' ? 'Analytics cookies are off.' : 'In Europe it sets no cookies unless you allow them.';
-  toggle.textContent = saved === 'granted' ? 'Turn off' : 'Allow analytics cookies';
-}
-if (toggle) toggle.addEventListener('click', function () {
-  saved = saved === 'granted' ? 'denied' : 'granted';
-  try { localStorage.setItem('analytics_consent', saved); } catch (e) {}
-  gtag('consent', 'update', { analytics_storage: saved });
-  render();
-});
-render();
-
-// Load the library only after the page has rendered and the browser is idle,
-// so analytics never competes with the headline for the first paint.
-function loadGa() {
-  var s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-  document.head.appendChild(s);
-}
-function whenIdle() { (window.requestIdleCallback || function (cb) { setTimeout(cb, 1); })(loadGa); }
-if (document.readyState === 'complete') whenIdle();
-else window.addEventListener('load', whenIdle);
-`;
 
 const benefits = [
   {
+    kicker: 'Translation',
     title: 'One click, the whole store',
     text: 'Products, collections, checkout and order emails are translated together, so a shopper never lands on a half-English page.',
   },
   {
+    kicker: 'Discoverability',
     title: 'Found in local search',
     text: 'Every language gets its own URLs and hreflang tags, so your store can show up when people search in their own language.',
   },
   {
+    kicker: 'Brand control',
     title: 'Your wording stays yours',
     text: 'Lock brand and product names so they are never translated, and edit any line by hand. Your edits survive the next sync.',
   },
 ];
 
-const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 'Português', 'Nederlands', '한국어'];
+// Demo storefront copy. The first entry is what the server renders.
+const demo = [
+  {
+    code: 'en',
+    label: 'EN',
+    name: 'English',
+    title: 'Hand-thrown stoneware mug',
+    desc: 'Glazed in small batches. Holds 350 ml and is dishwasher safe.',
+    cta: 'Add to cart',
+  },
+  {
+    code: 'es',
+    label: 'ES',
+    name: 'Español',
+    title: 'Taza de gres hecha a mano',
+    desc: 'Esmaltada en lotes pequeños. Capacidad de 350 ml, apta para lavavajillas.',
+    cta: 'Añadir al carrito',
+  },
+  {
+    code: 'fr',
+    label: 'FR',
+    name: 'Français',
+    title: 'Mug en grès tourné à la main',
+    desc: 'Émaillé en petites séries. Contient 350 ml et passe au lave-vaisselle.',
+    cta: 'Ajouter au panier',
+  },
+];
 ---
 
 <!doctype html>
@@ -94,7 +79,7 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     <meta property="og:image:alt" content="Versalo: sell in 30 languages by Friday" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <meta name="theme-color" content="#0b3d2e" />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
   </head>
   <body>
@@ -102,31 +87,77 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
 
     <header class="top wrap">
       <span class="logo">Versalo</span>
-      <a class="btn btn-small" href="#signup">Start free trial</a>
+      <a class="toplink" href="#signup">Start free trial</a>
     </header>
 
     <main>
       <section class="hero wrap">
-        <p class="eyebrow">For Shopify store owners</p>
-        <h1>Sell in 30 languages by Friday</h1>
-        <p class="lead">
-          Versalo translates your whole Shopify store in one click. Install it today, review the
-          result tomorrow, and take orders from new countries this week.
-        </p>
-        <a class="btn" href="#signup">Start free trial</a>
-        <ul class="langs" aria-label="Some of the 30 languages">
-          {languages.map((l) => <li>{l}</li>)}
-          <li class="more">+22 more</li>
-        </ul>
+        <div class="pitch">
+          <p class="eyebrow">For Shopify stores going international</p>
+          <h1>Sell in 30 languages by Friday</h1>
+          <p class="lead">
+            Versalo translates your whole Shopify store in one click: products, checkout and emails.
+            Install it today, review the result tomorrow, take orders from new countries this week.
+          </p>
+          <div class="cta-row">
+            <a class="btn" href="#signup">Start free trial</a>
+            <p class="price-note"><strong>Starter, $19/month.</strong> All 30 languages, cancel any time.</p>
+          </div>
+        </div>
+
+        <div class="demo" id="demo" role="group" aria-labelledby="demo-title">
+          <div class="demo-head">
+            <p class="demo-title" id="demo-title"><span class="badge">Demo</span> See a product page change language</p>
+            <div class="langs" role="group" aria-label="Demo language">
+              {
+                demo.map((d, i) => (
+                  <button
+                    type="button"
+                    class="lang"
+                    aria-pressed={i === 0 ? 'true' : 'false'}
+                    aria-label={`Show the demo in ${d.name}`}
+                    data-code={d.code}
+                    data-title={d.title}
+                    data-desc={d.desc}
+                    data-cta={d.cta}
+                  >
+                    {d.label}
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+
+          <div class="shop">
+            <div class="bar" aria-hidden="true">
+              <span class="dots"><i></i><i></i><i></i></span>
+              <span class="url">your-store.com/<b id="demo-path">en</b>/products/stoneware-mug</span>
+            </div>
+            <div class="product">
+              <img src={`${base}product.webp`} width="360" height="270" alt="Stoneware mug with a green glazed rim" decoding="async" />
+              <div class="product-text" id="demo-text" lang="en" aria-live="polite">
+                <h2 class="product-title" id="demo-product-title">{demo[0].title}</h2>
+                <p class="product-desc" id="demo-product-desc">{demo[0].desc}</p>
+                <p class="product-buy">
+                  <span class="product-price">€24</span>
+                  <span class="fake-btn" id="demo-product-cta">{demo[0].cta}</span>
+                </p>
+              </div>
+            </div>
+          </div>
+          <p class="demo-note">A sample store, not a real one. Nothing here is submitted or tracked.</p>
+        </div>
       </section>
 
-      <section class="wrap" aria-labelledby="benefits-title">
-        <h2 id="benefits-title">Why store owners pick Versalo</h2>
+      <section class="wrap section" aria-labelledby="benefits-title">
+        <h2 class="section-title" id="benefits-title">What changes when your store speaks the shopper's language</h2>
         <ul class="benefits">
           {
             benefits.map((b, i) => (
               <li class="benefit">
-                <span class="num" aria-hidden="true">{i + 1}</span>
+                <p class="kicker">
+                  <span class="num" aria-hidden="true">0{i + 1}</span> {b.kicker}
+                </p>
                 <h3>{b.title}</h3>
                 <p>{b.text}</p>
               </li>
@@ -135,43 +166,48 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
         </ul>
       </section>
 
-      <section class="wrap split" aria-labelledby="pricing-title">
-        <div class="card pricing" id="pricing">
-          <h2 id="pricing-title">Starter</h2>
-          <p class="price"><span class="amount">$19</span>/month</p>
-          <ul class="ticks">
-            <li>All 30 languages</li>
-            <li>One Shopify store</li>
-            <li>Cancel any time</li>
-          </ul>
-        </div>
+      <section class="band">
+        <div class="wrap split">
+          <div class="pricing" id="pricing">
+            <p class="kicker">One plan</p>
+            <h2 id="pricing-title">Starter</h2>
+            <p class="price"><span class="amount">$19</span>/month</p>
+            <ul class="ticks">
+              <li>All 30 languages</li>
+              <li>One Shopify store</li>
+              <li>Cancel any time</li>
+            </ul>
+          </div>
 
-        <div class="card" id="signup">
-          <h2 id="signup-title">Start your free trial</h2>
-          <form id="signup-form" method="post" aria-labelledby="signup-title">
-            <div class="field">
-              <label for="name">Name</label>
-              <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-error" />
-              <p class="error" id="name-error" aria-live="polite"></p>
-            </div>
-            <div class="field">
-              <label for="email">Email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autocomplete="email"
-                inputmode="email"
-                required
-                aria-describedby="email-error"
-              />
-              <p class="error" id="email-error" aria-live="polite"></p>
-            </div>
-            <button class="btn" type="submit">Start free trial</button>
-          </form>
-          <p class="success" id="signup-success" role="status" tabindex="-1" hidden>
-            You're on the list. Thanks for signing up for the Starter plan.
-          </p>
+          <div class="card" id="signup">
+            <h2 id="signup-title">Start your free trial</h2>
+            <form id="signup-form" method="post" aria-labelledby="signup-title">
+              <div class="field">
+                <label for="name">Name</label>
+                <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-error" />
+                <p class="error" id="name-error" aria-live="polite"></p>
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  inputmode="email"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  required
+                  aria-describedby="email-error"
+                />
+                <p class="error" id="email-error" aria-live="polite"></p>
+              </div>
+              <button class="btn" type="submit">Start free trial</button>
+            </form>
+            <p class="success" id="signup-success" role="status" tabindex="-1" hidden>
+              You're on the list. Thanks for signing up for the Starter plan.
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -189,6 +225,30 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     </footer>
 
     <script is:inline>
+      // Demo storefront: switches the sample product between languages. It never touches dataLayer.
+      (function () {
+        var buttons = document.querySelectorAll('#demo .lang');
+        var text = document.getElementById('demo-text');
+        if (!buttons.length || !text) return;
+        function show(button) {
+          for (var i = 0; i < buttons.length; i++) {
+            buttons[i].setAttribute('aria-pressed', buttons[i] === button ? 'true' : 'false');
+          }
+          text.lang = button.dataset.code;
+          document.getElementById('demo-path').textContent = button.dataset.code;
+          document.getElementById('demo-product-title').textContent = button.dataset.title;
+          document.getElementById('demo-product-desc').textContent = button.dataset.desc;
+          document.getElementById('demo-product-cta').textContent = button.dataset.cta;
+        }
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].addEventListener('click', function () {
+            show(this);
+          });
+        }
+      })();
+    </script>
+
+    <script is:inline>
       (function () {
         var form = document.getElementById('signup-form');
         var success = document.getElementById('signup-success');
@@ -196,6 +256,10 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
 
         // Native bubbles off: we show our own message next to each field.
         form.noValidate = true;
+        var sent = false;
+
+        // local@domain.tld: one @, no spaces or commas, no empty or leading/trailing dot parts, TLD of 2+.
+        var EMAIL = /^[^\s@.,]+(?:\.[^\s@.,]+)*@(?:[^\s@.,]+\.)+[^\s@.,]{2,}$/;
 
         var rules = {
           name: function (v) {
@@ -204,7 +268,7 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
           email: function (v) {
             v = v.trim();
             if (v === '') return 'Please enter your email.';
-            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Please enter a valid email, like you@store.com.';
+            return v.length <= 254 && EMAIL.test(v) ? '' : 'Please enter a valid email, like you@store.com.';
           },
         };
 
@@ -226,6 +290,7 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
 
         form.addEventListener('submit', function (event) {
           event.preventDefault();
+          if (sent) return; // a double click or a second Enter must not count twice
           var invalid = Object.keys(rules).filter(function (key) {
             return !check(key);
           });
@@ -233,10 +298,12 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
             form.elements[invalid[0]].focus();
             return;
           }
+          sent = true;
 
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({event: "generate_lead", plan: "starter"});
           // gtag.js (unlike a GTM container) does not read plain dataLayer events, so GA4 gets its own call.
+          // Only the plan name is sent: never the name or the email.
           if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { plan: 'starter' });
 
           form.hidden = true;
@@ -246,20 +313,23 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
       })();
     </script>
 
-    {gaId && <script is:inline set:html={gaScript} />}
+    {gaId && <script is:inline set:html={gaScript(gaId)} />}
   </body>
 </html>
 
 <style is:global>
   :root {
-    --ink: #10231c;
-    --muted: #4a5b54;
-    --bg: #f6f4ee;
-    --card: #ffffff;
-    --line: #dcd8cc;
-    --brand: #0b3d2e;
-    --accent: #c8f169;
+    --ink: #0f2e22;
+    --muted: #3d5a4e;
+    --canvas: #ffffff;
+    --mint: #eef8f2;
+    --mint-line: #cfe6d9;
+    --line: #dfe7e2;
+    --action: #047857;
+    --action-dark: #065f46;
     --error: #b3261e;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
   *,
   *::before,
@@ -268,13 +338,12 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
   }
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
   }
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--canvas);
     color: var(--ink);
-    font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font: 17px/1.6 var(--sans);
   }
   h1,
   h2,
@@ -283,13 +352,26 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
   ul {
     margin: 0;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
   ul {
     padding: 0;
     list-style: none;
   }
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
   .wrap {
     width: 100%;
-    max-width: 1040px;
+    max-width: 1120px;
     margin-inline: auto;
     padding-inline: 20px;
   }
@@ -300,172 +382,330 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
   .skip:focus {
     left: 12px;
     top: 12px;
-    background: var(--card);
+    background: var(--canvas);
     padding: 8px 12px;
     z-index: 1;
   }
+  :focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 
+  /* Header */
   .top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-block: 16px;
+    padding-block: 18px;
   }
   .logo {
-    font-weight: 800;
-    font-size: 1.25rem;
+    font-family: var(--serif);
+    font-size: 1.5rem;
     letter-spacing: -0.02em;
-    color: var(--brand);
+  }
+  .toplink {
+    color: var(--action-dark);
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 10px 0;
+    text-underline-offset: 4px;
   }
 
-  .btn {
-    display: inline-block;
-    border: 0;
-    border-radius: 10px;
-    background: var(--brand);
-    color: #fff;
-    font: inherit;
-    font-weight: 700;
-    text-decoration: none;
-    padding: 14px 22px;
-    cursor: pointer;
-  }
-  .btn:hover {
-    background: #072a20;
-  }
-  .btn-small {
-    padding: 9px 14px;
-    font-size: 0.9rem;
-  }
-  :focus-visible {
-    outline: 3px solid #1f6feb;
-    outline-offset: 2px;
-  }
-
+  /* Hero */
   .hero {
-    padding-block: 40px 56px;
+    display: grid;
+    gap: 40px;
+    padding-block: 28px 64px;
+  }
+  .eyebrow,
+  .kicker {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--action-dark);
   }
   .eyebrow {
-    display: inline-block;
-    background: var(--accent);
-    color: var(--brand);
-    font-size: 0.85rem;
-    font-weight: 700;
-    border-radius: 999px;
-    padding: 4px 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   h1 {
-    font-size: clamp(2.3rem, 8.5vw, 4.5rem);
+    font-size: clamp(2.6rem, 9.5vw, 4.75rem);
     line-height: 1.02;
-    letter-spacing: -0.035em;
-    max-width: 13ch;
-    color: var(--brand);
-    text-wrap: balance;
+    letter-spacing: -0.03em;
+    max-width: 12ch;
   }
   .lead {
     font-size: 1.15rem;
     color: var(--muted);
-    max-width: 52ch;
+    max-width: 46ch;
     margin-block: 20px 28px;
+  }
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+  }
+  .price-note {
+    font-size: 0.95rem;
+    color: var(--muted);
+    max-width: 32ch;
+    line-height: 1.4;
+  }
+  .price-note strong {
+    display: block;
+    color: var(--ink);
+  }
+  .btn {
+    display: inline-block;
+    border: 0;
+    border-radius: 999px;
+    background: var(--action);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 15px 28px;
+    cursor: pointer;
+  }
+  .btn:hover {
+    background: var(--action-dark);
+  }
+
+  /* Demo storefront */
+  .demo {
+    background: var(--mint);
+    border: 1px solid var(--mint-line);
+    border-radius: 24px;
+    padding: 18px;
+    min-width: 0;
+  }
+  .demo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+  }
+  .demo-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .badge {
+    display: inline-block;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    padding: 2px 9px;
+    margin-right: 6px;
+    vertical-align: 1px;
   }
   .langs {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 32px;
+    gap: 6px;
   }
-  .langs li {
-    border: 1px solid var(--line);
-    background: var(--card);
+  .lang {
+    min-width: 48px;
+    min-height: 44px;
+    border: 1px solid var(--mint-line);
     border-radius: 999px;
-    padding: 4px 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
     font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
   }
-  .langs .more {
-    background: transparent;
+  .lang[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .shop {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px -24px rgba(15, 46, 34, 0.45);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #f7faf8;
+  }
+  .dots {
+    display: flex;
+    gap: 5px;
+    flex: none;
+  }
+  .dots i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c9d6cf;
+  }
+  .url {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 0.78rem;
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .url b {
+    color: var(--action-dark);
+  }
+  .product img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .product-text {
+    padding: 18px;
+    /* Room for the longest translation, so switching language does not move the page. */
+    min-height: 16rem;
+    display: flex;
+    flex-direction: column;
+  }
+  .product-title {
+    font-size: 1.45rem;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .product-desc {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .product-buy {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .product-price {
+    font-family: var(--serif);
+    font-size: 1.4rem;
+  }
+  .fake-btn {
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .demo-note {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 12px;
   }
 
-  h2 {
-    font-size: 1.6rem;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-    margin-bottom: 20px;
+  /* Benefits */
+  .section {
+    padding-block: 24px 72px;
+  }
+  .section-title {
+    font-size: clamp(1.7rem, 5vw, 2.5rem);
+    line-height: 1.15;
+    max-width: 22ch;
+    margin-bottom: 32px;
   }
   .benefits {
     display: grid;
-    gap: 16px;
+    gap: 0;
   }
-  .benefit,
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 24px;
+  .benefit {
+    border-top: 1px solid var(--line);
+    padding-block: 24px;
   }
   .num {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--brand);
-    font-weight: 800;
-    margin-bottom: 14px;
+    font-family: var(--serif);
+    font-size: 1rem;
+    letter-spacing: 0;
+    color: var(--muted);
+    margin-right: 8px;
   }
-  h3 {
-    font-size: 1.15rem;
-    margin-bottom: 6px;
+  .benefit h3 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    margin-block: 10px 8px;
   }
-  .benefit p {
+  .benefit > p:last-child {
     color: var(--muted);
   }
 
+  /* Pricing and signup */
+  .band {
+    background: var(--mint);
+    border-block: 1px solid var(--mint-line);
+    padding-block: 56px;
+  }
   .split {
     display: grid;
-    gap: 16px;
-    margin-block: 56px;
-    scroll-margin-top: 16px;
-  }
-  .pricing {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #fff;
+    gap: 32px;
   }
   .pricing h2 {
-    margin-bottom: 4px;
+    font-size: 2.4rem;
+    line-height: 1.1;
+    margin-top: 8px;
   }
   .price {
-    font-size: 1.25rem;
-    margin-bottom: 18px;
+    font-size: 1.2rem;
+    color: var(--muted);
+    margin-block: 4px 18px;
   }
   .amount {
-    font-size: 3.2rem;
-    font-weight: 800;
+    font-family: var(--serif);
+    font-size: 4rem;
+    line-height: 1;
     letter-spacing: -0.03em;
-    color: var(--accent);
+    color: var(--ink);
   }
   .ticks li {
-    padding-left: 26px;
+    padding-left: 28px;
     position: relative;
-    margin-top: 6px;
+    margin-top: 8px;
   }
   .ticks li::before {
     content: '';
     position: absolute;
-    left: 2px;
-    top: 0.45em;
+    left: 3px;
+    top: 0.5em;
     width: 12px;
     height: 6px;
-    border-left: 2px solid var(--accent);
-    border-bottom: 2px solid var(--accent);
+    border-left: 2px solid var(--action);
+    border-bottom: 2px solid var(--action);
     transform: rotate(-45deg);
   }
-
+  .card {
+    background: #fff;
+    border: 1px solid var(--mint-line);
+    border-radius: 20px;
+    padding: 24px;
+    scroll-margin-top: 16px;
+  }
+  .card h2 {
+    font-size: 1.7rem;
+    line-height: 1.2;
+    margin-bottom: 18px;
+  }
   .field {
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
   label {
     display: block;
@@ -478,7 +718,7 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     font: inherit;
     color: inherit;
     background: #fff;
-    border: 1px solid #8a968f;
+    border: 1px solid #7d9389;
     border-radius: 10px;
     padding: 12px 14px;
   }
@@ -490,16 +730,16 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     color: var(--error);
     font-size: 0.9rem;
     font-weight: 600;
-    min-height: 1.4em;
+    min-height: 1.45em;
     margin-top: 4px;
   }
   form .btn {
     width: 100%;
   }
   .success {
-    background: #e9f7d0;
-    border: 1px solid #a9cf5a;
-    border-radius: 10px;
+    background: var(--mint);
+    border: 1px solid var(--action);
+    border-radius: 12px;
     padding: 16px;
     font-weight: 600;
   }
@@ -507,8 +747,9 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     display: none !important;
   }
 
+  /* Footer */
   .foot {
-    padding-block: 24px 40px;
+    padding-block: 28px 44px;
     color: var(--muted);
     font-size: 0.85rem;
   }
@@ -517,7 +758,7 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
   }
   .link {
     font: inherit;
-    color: var(--brand);
+    color: var(--action-dark);
     background: none;
     border: 0;
     padding: 8px 0;
@@ -525,21 +766,43 @@ const languages = ['Deutsch', 'Français', 'Español', 'Italiano', '日本語', 
     cursor: pointer;
   }
 
-  @media (min-width: 760px) {
-    .hero {
-      padding-block: 64px 80px;
-    }
-    .benefits {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .split {
-      grid-template-columns: 1fr 1.2fr;
-      align-items: start;
+  @media (min-width: 420px) {
+    .product-text {
+      min-height: 12.5rem;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
+  @media (min-width: 720px) {
+    .benefits {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+    }
+    .split {
+      grid-template-columns: 1fr 1.15fr;
+      gap: 56px;
+      align-items: center;
+    }
+    .card {
+      padding: 32px;
+    }
+  }
+  @media (min-width: 940px) {
+    .hero {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 64px;
+      align-items: center;
+      padding-block: 48px 96px;
+    }
+    .demo {
+      padding: 22px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
     html {
-      scroll-behavior: auto;
+      scroll-behavior: smooth;
+    }
+    .btn,
+    .lang {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
   }
 </style>
