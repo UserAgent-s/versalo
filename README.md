@@ -3,8 +3,9 @@
 One-page landing page for Versalo, a fictional app that translates a Shopify
 store into 30 languages. Built as a work sample.
 
-- Live: https://useragent-s.github.io/versalo/
-- Stack: Astro (static output), no client framework, no third-party requests.
+- Live: https://versalo.useragent057.com/
+- Stack: Astro (static output), no client framework. The only third party is
+  Google Analytics, loaded after the page has rendered.
 
 ## How it was built
 
@@ -18,9 +19,9 @@ is done.
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321/versalo/
+npm run dev        # http://localhost:4321/
 npm test           # builds, serves dist/ and runs the spec tests at 390 px
-BASE_URL=https://useragent-s.github.io/versalo/ npm run test:live   # same tests against production
+BASE_URL=https://versalo.useragent057.com/ npm run test:live   # same tests against production
 ```
 
 `npm test` uses the Chrome installed on your machine. CI installs Chromium.
@@ -39,13 +40,29 @@ BASE_URL=https://useragent-s.github.io/versalo/ npm run test:live   # same tests
 | `dataLayer` gets exactly `{event: "generate_lead", plan: "starter"}`, once | R8 |
 | Title, description, Open Graph, canonical, image returns 200 | R9 |
 | No sideways scroll at 390 px and 320 px, also with errors showing | N1 |
-| No third-party requests | extra |
+| No third-party requests except Google Analytics | extra |
 
 ## Deploy
 
-Every push to `main` runs the tests and, if they pass, publishes `dist/` to
-GitHub Pages (`.github/workflows/deploy.yml`). `SITE` and `BASE` environment
-variables override the host and path in `astro.config.mjs`.
+`npm run deploy` runs the tests, builds and rsyncs `dist/` to the server
+(`scripts/deploy.sh`); a failing test stops it. The server is nginx with a
+Let's Encrypt certificate, see `nginx.conf.example`. GitHub Actions runs the
+same tests on every push (`.github/workflows/ci.yml`). `SITE` and `BASE`
+environment variables override the host and path in `astro.config.mjs`.
+
+## Analytics
+
+Set `PUBLIC_GA_ID=G-XXXXXXX` in `.env` to turn on Google Analytics 4. Without
+it the page ships with no analytics code at all (the tests build this way).
+
+- gtag.js is injected after the `load` event when the browser is idle, so it
+  does not compete with the first paint.
+- Consent mode v2: ad storage is always denied; analytics cookies are denied by
+  default in the EEA, UK and Switzerland until the visitor allows them in the
+  footer. The choice is kept in `localStorage`.
+- A signup pushes `{event: "generate_lead", plan: "starter"}` to `dataLayer`
+  as the brief asks, and also calls `gtag('event', 'generate_lead')`, because
+  gtag.js without a GTM container ignores plain `dataLayer` events.
 
 ## Notes
 

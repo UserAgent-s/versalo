@@ -7,9 +7,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "og": "node scripts/og.mjs",
-    "pretest": "astro build && astro preview --background",
+    "pretest": "PUBLIC_GA_ID= astro build && astro preview --background",
     "posttest": "astro preview stop",
-    "test:live": "playwright test"
+    "test:live": "playwright test",
+    "deploy": "bash scripts/deploy.sh"
   },
   "type": "module",
   "dependencies": {

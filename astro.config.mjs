@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 
-// SITE and BASE can be overridden in CI if the page moves to another host.
-const site = process.env.SITE ?? 'https://useragent-s.github.io';
-const base = process.env.BASE ?? '/versalo';
+// SITE and BASE can be overridden if the page moves to another host or a sub-path.
+const site = process.env.SITE ?? 'https://versalo.useragent057.com';
+const base = process.env.BASE ?? '/';
 
 export default defineConfig({
   site,

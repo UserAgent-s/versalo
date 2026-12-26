@@ -157,9 +157,11 @@ test('N1 no sideways scroll at 320px either', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test('page makes no third-party requests', async ({ page }) => {
-  const origins = new Set<string>();
-  page.on('request', (r) => origins.add(new URL(r.url()).origin));
+test('the only third party the page may call is Google Analytics', async ({ page }) => {
+  const hosts = new Set<string>();
+  page.on('request', (r) => hosts.add(new URL(r.url()).hostname));
   await page.reload({ waitUntil: 'networkidle' });
-  expect([...origins]).toEqual([new URL(page.url()).origin]);
+  hosts.delete(new URL(page.url()).hostname);
+  const unexpected = [...hosts].filter((h) => !/(^|\.)(googletagmanager\.com|google-analytics\.com)$/.test(h));
+  expect(unexpected).toEqual([]);
 });

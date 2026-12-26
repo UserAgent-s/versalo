@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
 // BASE_URL lets the same suite run against the live page:
-//   BASE_URL=https://useragent-s.github.io/versalo/ npm run test:live
+//   BASE_URL=https://versalo.useragent057.com/ npm run test:live
 // `npm test` builds the site and starts `astro preview` itself (see package.json).
 const liveUrl = process.env.BASE_URL;
-const localUrl = 'http://localhost:4321/versalo/';
+const localUrl = 'http://localhost:4321/';
 
 export default defineConfig({
   testDir: 'tests',

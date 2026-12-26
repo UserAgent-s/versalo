@@ -1,0 +1,25 @@
+# Server block used in production (TLS lines are added by certbot).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name versalo.useragent057.com;
+
+    root /var/www/versalo;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/xml text/plain;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location / {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    }
+    location ~* \.(png|svg|ico)$ {
+        expires 7d;
+    }
+}

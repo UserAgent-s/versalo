@@ -12,9 +12,7 @@ Shopify store owner to leave a name and an email.
 
 - Audience: Shopify store owners, mostly on a phone.
 - Primary action: submit the signup form.
-- Out of scope: a backend, storing leads, a real tag manager container, more
-  pages, a cookie banner (nothing on the page sets cookies or loads third
-  parties).
+- Out of scope: a backend, storing leads, a real tag manager container, more pages.
 
 ## Functional requirements
 
@@ -37,15 +35,19 @@ Shopify store owner to leave a name and an email.
 | N1 | Mobile | At a 390 px wide viewport `scrollWidth <= clientWidth` (no sideways scroll) and no element extends past the viewport. |
 | N2 | Speed | PageSpeed Insights mobile performance score >= 90 on the live URL. |
 | N3 | Accessibility | Errors are tied to their field with `aria-describedby` and `aria-invalid`, the first invalid field gets focus, the success message is announced (`role="status"`), text contrast meets WCAG AA. |
-| N4 | Delivery | Hosted free on GitHub Pages, code in a public repository, deployed by CI from `main`. |
+| N4 | Delivery | Hosted on our own server at `versalo.useragent057.com` over HTTPS, code in a public repository, tests run in CI and before every deploy. |
+| N5 | Analytics | Optional GA4 (`PUBLIC_GA_ID`). It must not cost N2: loaded after `load`, when idle. Consent mode v2, analytics cookies denied by default in the EEA/UK/CH until allowed. No overlay banner that could cover the form. |
 
 ## Design decisions
 
 - **Astro, static output.** The page ships as one HTML file. No framework
   runtime reaches the browser.
-- **Zero third-party requests.** System font stack, inline CSS, one small
-  inline script, SVG favicon. This is what keeps N2 safe: there is nothing to
-  block rendering and no layout shift from late fonts.
+- **Nothing third-party before first paint.** System font stack, inline CSS,
+  one small inline script, SVG favicon. This is what keeps N2 safe: there is
+  nothing to block rendering and no layout shift from late fonts. Google
+  Analytics is the single third party and arrives after `load`.
+- **Consent control lives in the footer, not in a fixed banner.** A fixed bar
+  at the bottom of a 390 px screen would sit on top of the submit button.
 - **Progressive enhancement for the form.** The HTML has `required` and
   `type="email"`, so the browser still validates if the script fails. The
   script turns native bubbles off (`noValidate`) and renders its own messages

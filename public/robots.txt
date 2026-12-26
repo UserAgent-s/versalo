@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://versalo.useragent057.com/sitemap.xml
