@@ -28,6 +28,10 @@ test('R3 pricing card shows Starter at $19/month', async ({ page }) => {
   const card = page.locator('#pricing');
   await expect(card).toContainText('Starter');
   await expect(card).toContainText('$19/month');
+  // One plan, one card, one form: the longer page must not grow a second of either.
+  await expect(page.locator('#pricing')).toHaveCount(1);
+  await expect(page.locator('.price')).toHaveCount(1);
+  await expect(page.locator('form')).toHaveCount(1);
 });
 
 test('R4 form has labelled name and email fields', async ({ page }) => {
@@ -259,7 +263,7 @@ test('N3 keyboard only: tab order, language switch and signup', async ({ page, b
       return el.id || el.getAttribute('aria-label') || el.textContent!.trim();
     });
   const order: string[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 14; i++) {
     await page.keyboard.press('Tab');
     order.push(await focused());
   }
@@ -270,6 +274,11 @@ test('N3 keyboard only: tab order, language switch and signup', async ({ page, b
     'Show the demo in English',
     'Show the demo in Español',
     'Show the demo in Français',
+    'Do I need a developer?',
+    'How good are the translations?',
+    'What happens to my SEO?',
+    'What happens when I add a product?',
+    'What does it cost after the trial?',
     'name',
     'email',
     'Start free trial',
@@ -336,4 +345,76 @@ test('N7 the demo image is a small local file with reserved space', async ({ pag
   const response = await request.get('./product.webp');
   expect(response.status()).toBe(200);
   expect((await response.body()).length).toBeLessThan(20_000);
+});
+
+test('R13 every call to action leads to the one signup form', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const hrefs = await page.locator('a.btn, a.toplink, a.skip').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  expect(hrefs).toEqual(['#signup', '#signup', '#signup']);
+  // Every link on the page stays on the page.
+  const all = await page.locator('a').evaluateAll((els) => els.map((el) => el.getAttribute('href')!));
+  for (const href of all) {
+    expect(href).toMatch(/^#/);
+    await expect(page.locator(href)).toHaveCount(1);
+  }
+});
+
+test('R14 how it works: three steps that end on Friday', async ({ page }) => {
+  const steps = page.locator('#how .step');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.last().locator('.day')).toHaveText('Friday');
+  for (const step of await steps.all()) await expect(step.locator('h3')).not.toBeEmpty();
+});
+
+test('R15 all 30 languages are listed, each marked with its language', async ({ page }) => {
+  const chips = page.locator('.tongues li');
+  await expect(chips).toHaveCount(30);
+  const codes = await chips.evaluateAll((els) => els.map((el) => el.getAttribute('lang')));
+  expect(new Set(codes).size).toBe(30);
+  await expect(page.locator('.tongues li[lang="ar"]')).toHaveAttribute('dir', 'rtl');
+});
+
+test('R16 the only numbers cited come with a named source', async ({ page }) => {
+  await expect(page.locator('.stat-n')).toHaveText(['76%', '40%']);
+  await expect(page.locator('#proof-source')).toContainText('CSA Research');
+  // No testimonials or ratings anywhere: the product is fictional.
+  await expect(page.locator('blockquote, [class*="testimonial"], [class*="rating"]')).toHaveCount(0);
+});
+
+test('R17 questions open and close with the keyboard', async ({ page }) => {
+  const items = page.locator('#faq details');
+  await expect(items).toHaveCount(5);
+  const first = items.first();
+  await expect(first.locator('p')).toBeHidden();
+  await first.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(first.locator('p')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(first.locator('p')).toBeHidden();
+});
+
+test('N3 headings form one outline without skipped levels', async ({ page }) => {
+  const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((els) => els.map((el) => Number(el.tagName[1])));
+  expect(levels[0]).toBe(1);
+  for (let i = 1; i < levels.length; i++) expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+});
+
+test('N1 no element is wider than the screen at 320px with every question open', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+  const tooWide = await page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+      .map((el) => el.tagName + '.' + el.className),
+  );
+  expect(tooWide).toEqual([]);
+});
+
+test('N8 the sticky header never covers a focused field or an anchor target', async ({ page }) => {
+  await page.locator('.cta-row .btn').click();
+  const header = (await page.locator('.top').boundingBox())!;
+  await expect.poll(async () => (await page.locator('#signup').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+  await page.getByRole('button', { name: 'Start free trial' }).click();
+  const name = (await page.getByLabel('Name').boundingBox())!;
+  expect(name.y).toBeGreaterThanOrEqual(header.height);
 });

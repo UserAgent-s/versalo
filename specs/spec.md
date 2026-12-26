@@ -1,6 +1,6 @@
 # Spec: Versalo landing page
 
-Status: implemented (redesign, version 2). Source of truth for what the page must do. Every
+Status: implemented (redesign, version 3: long-form sales page). Source of truth for what the page must do. Every
 requirement has an ID, and every ID is covered by an automated test in
 `tests/landing.spec.ts` or by a manual check listed in `specs/tasks.md`.
 
@@ -31,6 +31,12 @@ Shopify store owner to leave a name and an email.
 | R11 | Language demo | EN / ES / FR controls change the demo product title, description and button label. The block is labelled "Demo". |
 | R12 | Demo is inert | Nothing in the demo pushes to `dataLayer`, fires `generate_lead` or submits anything. It contains no form controls and no links. |
 
+| R13 | One action | Every call to action (header, hero, skip link) leads to the single signup form. All links stay on the page. One form, one pricing card. |
+| R14 | How it works | Three steps (Today, Tomorrow, Friday) that explain the headline's promise. |
+| R15 | Languages | The 30 languages are listed by name in their own script, each with a `lang` attribute, right-to-left ones with `dir="rtl"`. |
+| R16 | Sourced proof | The only figures on the page (76% and 40%) name their source next to them. No testimonials, ratings, customer counts or guarantees. |
+| R17 | Questions | Five questions as native `<details>`, usable with the keyboard. |
+
 ## Non-functional requirements
 
 | ID | Requirement | Acceptance criterion |
@@ -42,6 +48,7 @@ Shopify store owner to leave a name and an email.
 | N5 | Analytics | Optional GA4 (`PUBLIC_GA_ID`). It must not cost N2: loaded after `load`, when idle. Consent mode v2, analytics cookies denied by default in the EEA/UK/CH until allowed. No overlay banner that could cover the form. |
 | N6 | Reduced motion | With `prefers-reduced-motion: reduce` there is no smooth scrolling and no transition. |
 | N7 | Assets | Local files only: one WebP product image under 20 KB with reserved width and height, SVG favicon, no web fonts, no libraries. |
+| N8 | Sticky header | The header stays on screen with the call to action. Anchor targets and focused fields are never hidden under it (`scroll-padding-top`). |
 
 ## Design decisions
 
@@ -90,3 +97,27 @@ Viewed from four sides:
 
 Not done, on purpose: no web fonts (the serif differs per platform), no real
 photograph (the product image is a drawn SVG exported to WebP, 3.5 KB).
+
+## Long-form sales page (version 3)
+
+The page grew from three screens to a full sales argument. The brief's
+requirements are unchanged and still tested one by one; everything added sits
+around them.
+
+Order of the argument: promise and price (hero) → range (30 languages by
+name) → why it matters (sourced figures) → what you get (the three benefits) →
+how fast (three steps to Friday) → why this and not manual work (comparison) →
+objections (questions) → price and form.
+
+- **Still exactly three benefit blocks.** Steps, comparison and questions use
+  their own markup (`ol.steps`, `.compare`, `details`), so nothing else can be
+  read as a fourth benefit.
+- **Still one pricing card and one form**, now at the end of the argument. The
+  sticky header keeps the call to action one tap away on a long page.
+- **Proof is borrowed, not invented.** Versalo has no customers, so the page
+  cites a published consumer survey and names it. Product statements describe
+  what the product does, never results it achieved.
+- **No scroll animation.** Sections hidden until scrolled into view would cost
+  contrast checks, full-page screenshots and readers without JavaScript.
+- **Questions sit before the form**, so a keyboard user tabs through five
+  summaries first; the skip link and the header link both jump straight to it.
