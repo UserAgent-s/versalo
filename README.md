@@ -64,6 +64,11 @@ it the page ships with no analytics code at all (the tests build this way).
   as the brief asks, and also calls `gtag('event', 'generate_lead')`, because
   gtag.js without a GTM container ignores plain `dataLayer` events.
 
+## Measured
+
+PageSpeed Insights, mobile, live URL, 26 Dec 2026 (analytics off): performance
+100, accessibility 100, best practices 100, SEO 100.
+
 ## Notes
 
 - The form does not send the lead anywhere: the brief asks for validation, a
