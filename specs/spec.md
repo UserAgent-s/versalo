@@ -92,8 +92,10 @@ Viewed from four sides:
   to the same form. The demo's "Add to cart" is a styled label, not a button,
   so it cannot be mistaken for the page's action and adds no tab stop.
 - **Engineering.** The demo copy lives in `data-*` attributes rendered by
-  Astro, so the script is 20 lines and needs no JSON. The product text block
-  reserves the height of the longest translation to avoid layout shift.
+  Astro, so the script is 20 lines and needs no JSON. Invisible copies of
+  every translation share the grid cell with the visible text, so the block is
+  as tall as the longest one in any font (a fixed min-height broke on Linux
+  fonts in CI).
 
 Not done, on purpose: no web fonts (the serif differs per platform), no real
 photograph (the product image is a drawn SVG exported to WebP, 3.5 KB).

@@ -45,6 +45,11 @@ BASE_URL=https://versalo.useragent057.com/ npm run test:live   # same tests agai
 | Reduced motion | N6 |
 | Title, description, Open Graph, canonical, image returns 200 | R9 |
 | No sideways scroll at 390 px and 320 px; heading, price, CTA before the demo; no layout shift on language switch | N1 |
+| One form, one pricing card, every call to action leads to the form | R3, R13 |
+| Three steps ending on Friday; 30 languages listed with `lang` | R14, R15 |
+| The only figures on the page name their source; no testimonials | R16 |
+| Questions open with the keyboard; heading outline has no gaps | R17, N3 |
+| Sticky header never covers the form or an anchor target | N8 |
 | No third-party requests except Google Analytics | extra |
 
 ## Deploy
@@ -71,8 +76,9 @@ it the page ships with no analytics code at all (the tests build this way).
 
 ## Measured
 
-PageSpeed Insights, mobile, live URL, 26 Dec 2026 (analytics off): performance
-100, accessibility 100, best practices 100, SEO 100.
+PageSpeed Insights, mobile, live URL, 26 Dec 2026, long-form version (analytics
+off): performance 100, accessibility 100, best practices 100, SEO 100.
+54 Playwright tests pass locally, in CI and against the live URL.
 
 ## Notes
 

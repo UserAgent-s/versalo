@@ -221,11 +221,21 @@ const demo = [
             <div class="product">
               <img src={`${base}product.webp`} width="360" height="270" alt="Stoneware mug with a green glazed rim" decoding="async" />
               <div class="product-text" id="demo-text" lang="en" aria-live="polite">
-                <h2 class="product-title" id="demo-product-title">{demo[0].title}</h2>
-                <p class="product-desc" id="demo-product-desc">{demo[0].desc}</p>
+                {/* Invisible copies of every translation share the cell, so the block is always as tall as the longest one, whatever the font. */}
+                <div class="stack">
+                  <h2 class="product-title" id="demo-product-title">{demo[0].title}</h2>
+                  {demo.map((d) => <span class="product-title ghost" aria-hidden="true">{d.title}</span>)}
+                </div>
+                <div class="stack">
+                  <p class="product-desc" id="demo-product-desc">{demo[0].desc}</p>
+                  {demo.map((d) => <span class="product-desc ghost" aria-hidden="true">{d.desc}</span>)}
+                </div>
                 <p class="product-buy">
                   <span class="product-price">€24</span>
-                  <span class="fake-btn" id="demo-product-cta">{demo[0].cta}</span>
+                  <span class="stack stack-cta">
+                    <span class="fake-btn" id="demo-product-cta">{demo[0].cta}</span>
+                    {demo.map((d) => <span class="fake-btn ghost" aria-hidden="true">{d.cta}</span>)}
+                  </span>
                 </p>
               </div>
             </div>
@@ -833,12 +843,27 @@ const demo = [
   }
   .product-text {
     padding: 18px;
-    /* Room for the longest translation, so switching language does not move the page. */
-    min-height: 16rem;
     display: flex;
     flex-direction: column;
   }
+  .stack {
+    display: grid;
+  }
+  .stack > * {
+    grid-area: 1 / 1;
+  }
+  .ghost {
+    visibility: hidden;
+  }
+  .stack-cta {
+    align-items: center;
+    justify-items: end;
+    text-align: center;
+  }
   .product-title {
+    font-family: var(--serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
     font-size: 1.45rem;
     line-height: 1.2;
     margin-bottom: 6px;
@@ -1263,11 +1288,6 @@ const demo = [
     cursor: pointer;
   }
 
-  @media (min-width: 420px) {
-    .product-text {
-      min-height: 12.5rem;
-    }
-  }
   @media (min-width: 720px) {
     .benefits,
     .steps {
