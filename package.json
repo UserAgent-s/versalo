@@ -1,0 +1,23 @@
+{
+  "name": "versalo-landing",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "og": "node scripts/og.mjs",
+    "pretest": "astro build && astro preview --background",
+    "posttest": "astro preview stop",
+    "test:live": "playwright test"
+  },
+  "type": "module",
+  "dependencies": {
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "sharp": "^0.35.6"
+  },
+  "private": "true"
+}
